@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime, timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from app.core.database import get_db
 from app.models.models import MaintenanceRecord, Vehicle
 from app.schemas.schemas import MaintenanceRecordOut, MaintenanceRecordCreate
@@ -18,7 +19,14 @@ def list_maintenance(status: Optional[str] = None, vehicle_id: Optional[int] = N
 
 @router.post("", response_model=MaintenanceRecordOut)
 def create_maintenance(data: MaintenanceRecordCreate, db: Session = Depends(get_db), _: MaintenanceRecord = require_role("admin", "dispatcher")):
-    rec = MaintenanceRecord(**data.dict()); db.add(rec); db.commit(); db.refresh(rec); return rec
+    paid_amount = (data.cost - data.discount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if paid_amount < 0:
+        paid_amount = Decimal("0")
+    rec = MaintenanceRecord(
+        **data.model_dump(exclude={"paid_amount"}),
+        paid_amount=paid_amount
+    )
+    db.add(rec); db.commit(); db.refresh(rec); return rec
 
 @router.post("/{mid}/complete")
 def complete_maintenance(mid: int, db: Session = Depends(get_db), _: MaintenanceRecord = require_role("admin", "dispatcher")):

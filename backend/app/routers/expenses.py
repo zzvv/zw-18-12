@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from decimal import Decimal, ROUND_HALF_UP
 from app.core.database import get_db
 from app.models.models import Expense
 from app.schemas.schemas import ExpenseOut, ExpenseCreate
@@ -17,4 +18,11 @@ def list_expenses(vehicle_id: Optional[int] = None, expense_type: Optional[str] 
 
 @router.post("", response_model=ExpenseOut)
 def create_expense(data: ExpenseCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    e = Expense(**data.dict()); db.add(e); db.commit(); db.refresh(e); return e
+    paid_amount = (data.amount - data.discount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if paid_amount < 0:
+        paid_amount = Decimal("0")
+    e = Expense(
+        **data.model_dump(exclude={"paid_amount"}),
+        paid_amount=paid_amount
+    )
+    db.add(e); db.commit(); db.refresh(e); return e

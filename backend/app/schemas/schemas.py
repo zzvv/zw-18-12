@@ -195,6 +195,8 @@ class MaintenanceRecordOut(BaseModel):
     actual_date: Optional[datetime] = None
     mileage: Optional[int] = None
     cost: Decimal
+    discount: Decimal
+    paid_amount: Decimal
     content: Optional[str] = None
     provider: Optional[str] = None
     status: str
@@ -211,6 +213,7 @@ class MaintenanceRecordCreate(BaseModel):
     actual_date: Optional[datetime] = None
     mileage: Optional[int] = None
     cost: Decimal = Decimal("0")
+    discount: Decimal = Decimal("0")
     content: Optional[str] = None
     provider: Optional[str] = None
 
@@ -222,6 +225,19 @@ class MaintenanceRecordCreate(BaseModel):
             raise ValueError("维保费用不能为负数")
         if v > MONEY_MAX:
             raise ValueError(f"维保费用不能超过{MONEY_MAX}")
+        return v
+
+    @field_validator("discount")
+    @classmethod
+    def validate_discount(cls, v, values):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v < MONEY_MIN:
+            raise ValueError("折扣金额不能为负数")
+        if v > MONEY_MAX:
+            raise ValueError(f"折扣金额不能超过{MONEY_MAX}")
+        cost = values.data.get("cost", Decimal("0"))
+        if cost and v > cost:
+            raise ValueError(f"折扣金额({v})不能超过原价({cost})")
         return v
 
     @field_validator("mileage")
@@ -239,6 +255,8 @@ class ExpenseOut(BaseModel):
     vehicle_id: int
     expense_type: str
     amount: Decimal
+    discount: Decimal
+    paid_amount: Decimal
     date: Optional[datetime] = None
     mileage: Optional[int] = None
     remark: Optional[str] = None
@@ -252,6 +270,7 @@ class ExpenseCreate(BaseModel):
     vehicle_id: int
     expense_type: str
     amount: Decimal
+    discount: Decimal = Decimal("0")
     date: Optional[datetime] = None
     mileage: Optional[int] = None
     remark: Optional[str] = None
@@ -264,6 +283,19 @@ class ExpenseCreate(BaseModel):
             raise ValueError("费用金额必须大于0")
         if v > MONEY_MAX:
             raise ValueError(f"费用金额不能超过{MONEY_MAX}")
+        return v
+
+    @field_validator("discount")
+    @classmethod
+    def validate_discount(cls, v, values):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v < MONEY_MIN:
+            raise ValueError("折扣金额不能为负数")
+        if v > MONEY_MAX:
+            raise ValueError(f"折扣金额不能超过{MONEY_MAX}")
+        amount = values.data.get("amount", Decimal("0"))
+        if amount and v > amount:
+            raise ValueError(f"折扣金额({v})不能超过原价({amount})")
         return v
 
     @field_validator("mileage")

@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS maintenance_records (
     actual_date DATETIME,
     mileage INT,
     cost DECIMAL(10,2) DEFAULT 0,
+    discount DECIMAL(10,2) DEFAULT 0,
+    paid_amount DECIMAL(10,2) DEFAULT 0,
     content TEXT,
     provider VARCHAR(100),
     status ENUM('scheduled','completed','overdue') DEFAULT 'scheduled',
@@ -93,6 +95,8 @@ CREATE TABLE IF NOT EXISTS expenses (
     vehicle_id INT NOT NULL,
     expense_type ENUM('fuel','repair','toll','parking','insurance','other') NOT NULL,
     amount DECIMAL(10,2) DEFAULT 0,
+    discount DECIMAL(10,2) DEFAULT 0,
+    paid_amount DECIMAL(10,2) DEFAULT 0,
     date DATETIME,
     mileage INT,
     remark TEXT,
@@ -124,16 +128,16 @@ INSERT INTO dispatch_orders (order_no, vehicle_id, driver_id, applicant_name, ap
 ('CC202406020001', NULL, NULL, '王五', '行政部', '会展中心', '展会运输', '2024-06-02 07:00:00', '2024-06-02 19:00:00', NULL, NULL, NULL, NULL, 0, 0, 0, 0, 'pending'),
 ('CC202406020002', 3, 3, '赵六', '人力资源部', '大学城', '校园招聘', '2024-06-02 13:00:00', '2024-06-02 17:00:00', '2024-06-02 13:10:00', NULL, 28500, NULL, 0, 0, 0, 0, 'in_progress');
 
-INSERT INTO maintenance_records (vehicle_id, maintenance_type, scheduled_date, actual_date, mileage, cost, content, provider, status) VALUES
-(1, 'maintenance', '2024-06-10', NULL, 46000, 1200.00, '常规保养：机油、机滤、空滤更换', '4S店', 'scheduled'),
-(2, 'annual_inspection', '2024-06-20', NULL, 70000, 300.00, '车辆年检', '检测站', 'scheduled'),
-(5, 'insurance', '2024-06-15', NULL, 100000, 4500.00, '交强险+商业险续保', '保险公司', 'scheduled'),
-(3, 'maintenance', '2024-05-15', '2024-05-15', 28000, 800.00, '常规保养', '4S店', 'completed');
+INSERT INTO maintenance_records (vehicle_id, maintenance_type, scheduled_date, actual_date, mileage, cost, discount, paid_amount, content, provider, status) VALUES
+(1, 'maintenance', '2024-06-10', NULL, 46000, 1200.00, 120.00, 1080.00, '常规保养：机油、机滤、空滤更换，会员9折', '4S店', 'scheduled'),
+(2, 'annual_inspection', '2024-06-20', NULL, 70000, 300.00, 0.00, 300.00, '车辆年检', '检测站', 'scheduled'),
+(5, 'insurance', '2024-06-15', NULL, 100000, 4500.00, 300.00, 4200.00, '交强险+商业险续保，优惠300元', '保险公司', 'scheduled'),
+(3, 'maintenance', '2024-05-15', '2024-05-15', 28000, 800.00, 0.00, 800.00, '常规保养', '4S店', 'completed');
 
-INSERT INTO expenses (vehicle_id, expense_type, amount, date, mileage, remark) VALUES
-(1, 'fuel', 380.00, '2024-06-01', 45450, '客户接待往返'),
-(2, 'fuel', 520.00, '2024-06-01', 69480, '天津出差往返'),
-(1, 'toll', 25.00, '2024-06-01', 45450, '机场高速'),
-(2, 'toll', 85.00, '2024-06-01', 69480, '京津高速往返'),
-(1, 'parking', 45.00, '2024-06-01', 45450, '机场停车'),
-(3, 'fuel', 280.00, '2024-06-02', 28500, '校园招聘');
+INSERT INTO expenses (vehicle_id, expense_type, amount, discount, paid_amount, date, mileage, remark) VALUES
+(1, 'fuel', 380.00, 20.00, 360.00, '2024-06-01', 45450, '客户接待往返，优惠券抵扣20元'),
+(2, 'fuel', 520.00, 0.00, 520.00, '2024-06-01', 69480, '天津出差往返'),
+(1, 'toll', 25.00, 0.00, 25.00, '2024-06-01', 45450, '机场高速'),
+(2, 'toll', 85.00, 5.00, 80.00, '2024-06-01', 69480, '京津高速往返，ETC优惠5元'),
+(1, 'parking', 45.00, 5.00, 40.00, '2024-06-01', 45450, '机场停车，会员优惠5元'),
+(3, 'fuel', 280.00, 15.00, 265.00, '2024-06-02', 28500, '校园招聘，加油立减15元');

@@ -19,8 +19,19 @@
         <template #default="{ row }">{{ fmtDate(row.actual_date) }}</template>
       </el-table-column>
       <el-table-column prop="mileage" label="里程" width="100" />
-      <el-table-column prop="cost" label="费用" width="100">
-        <template #default="{ row }">¥{{ row.cost }}</template>
+      <el-table-column prop="cost" label="原价(元)" width="100">
+        <template #default="{ row }">¥{{ Number(row.cost).toFixed(2) }}</template>
+      </el-table-column>
+      <el-table-column prop="discount" label="折扣(元)" width="100">
+        <template #default="{ row }">
+          <span v-if="row.discount > 0" style="color: #67c23a;">-¥{{ Number(row.discount).toFixed(2) }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="paid_amount" label="实付(元)" width="100">
+        <template #default="{ row }">
+          <span style="font-weight: 700; color: #f56c6c;">¥{{ Number(row.paid_amount).toFixed(2) }}</span>
+        </template>
       </el-table-column>
       <el-table-column prop="provider" label="服务商" />
       <el-table-column prop="status" label="状态" width="90">
@@ -35,7 +46,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="dialogVisible" title="新增维保记录" width="520px">
+    <el-dialog v-model="dialogVisible" title="新增维保记录" width="560px">
       <el-form :model="form" label-width="100px" :rules="formRules" ref="formRef">
         <el-form-item label="车辆" prop="vehicle_id">
           <el-select v-model="form.vehicle_id" style="width: 100%">
@@ -51,8 +62,16 @@
         <el-form-item label="里程" prop="mileage">
           <el-input-number v-model="form.mileage" :min="0" :max="9999999" :controls="false" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="预估费用" prop="cost">
-          <el-input-number v-model="form.cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        <el-form-item label="预估费用(元)" prop="cost">
+          <el-input-number v-model="form.cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" @change="calcPaid" />
+        </el-form-item>
+        <el-form-item label="折扣(元)" prop="discount">
+          <el-input-number v-model="form.discount" :min="0" :max="maxDiscount" :precision="2" :controls="false" style="width: 100%" @change="calcPaid" />
+          <div class="form-tip" v-if="form.cost > 0">折扣不能超过预估费用 ¥{{ form.cost }}</div>
+        </el-form-item>
+        <el-form-item label="实付(元)">
+          <div class="paid-amount-display">¥ {{ paidAmount.toFixed(2) }}</div>
+          <div class="form-tip">实付 = 预估费用 - 折扣，由系统自动计算</div>
         </el-form-item>
         <el-form-item label="服务商"><el-input v-model="form.provider" /></el-form-item>
         <el-form-item label="内容"><el-input v-model="form.content" type="textarea" :rows="2" /></el-form-item>
@@ -86,15 +105,35 @@ const formRules = {
   cost: [
     { type: 'number', min: 0, max: 9999999.99, message: '费用范围0~9999999.99', trigger: 'blur' }
   ],
+  discount: [
+    { type: 'number', min: 0, message: '折扣不能为负数', trigger: 'blur' }
+  ],
   mileage: [
     { type: 'number', min: 0, max: 9999999, message: '里程范围0~9999999', trigger: 'blur' }
   ]
 }
 
+const maxDiscount = computed(() => {
+  return Number(form.value.cost) || 0
+})
+
+const paidAmount = computed(() => {
+  const cost = Number(form.value.cost) || 0
+  const discount = Number(form.value.discount) || 0
+  return Math.max(0, cost - discount)
+})
+
 const filteredList = computed(() => {
   if (!filterStatus.value) return list.value
   return list.value.filter(m => m.status === filterStatus.value)
 })
+
+function calcPaid() {
+  if (Number(form.value.discount) > maxDiscount.value) {
+    ElMessage.warning(`折扣不能超过预估费用 ¥${maxDiscount.value}`)
+    form.value.discount = maxDiscount.value
+  }
+}
 
 function fmtDate(d) {
   if (!d) return '-'
@@ -107,14 +146,24 @@ async function load() {
 }
 
 function openDialog() {
-  form.value = {}
+  form.value = { cost: 0, discount: 0, mileage: 0 }
   dialogVisible.value = true
 }
 
 async function submit() {
   if (!formRef.value) return
   await formRef.value.validate()
-  await createMaintenance(form.value)
+  const cost = Number(form.value.cost)
+  const discount = Number(form.value.discount)
+  if (discount > cost) {
+    ElMessage.error(`折扣金额(¥${discount})不能超过预估费用(¥${cost})`)
+    return
+  }
+  await createMaintenance({
+    ...form.value,
+    cost: cost,
+    discount: discount
+  })
   dialogVisible.value = false
   await load()
 }
@@ -130,4 +179,15 @@ onMounted(load)
 
 <style scoped>
 .toolbar { margin-bottom: 12px; }
+.paid-amount-display {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f56c6c;
+  line-height: 36px;
+}
+.form-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+}
 </style>
