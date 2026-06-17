@@ -56,6 +56,7 @@ def complete_dispatch(oid: int, data: DispatchComplete, db: Session = Depends(ge
     order.status = "completed"
     order.actual_end = datetime.now()
     order.end_mileage = data.end_mileage
+    order.fuel_amount = data.fuel_amount
     order.fuel_cost = data.fuel_cost
     order.toll_cost = data.toll_cost
     order.parking_cost = data.parking_cost

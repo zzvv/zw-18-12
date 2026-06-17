@@ -58,6 +58,7 @@ def get_driver_workload_stats(
         Driver.safety_score.label("safety_score"),
         func.count(DispatchOrder.id).label("completed_orders"),
         func.coalesce(func.sum(DispatchOrder.end_mileage - DispatchOrder.start_mileage), 0).label("total_mileage"),
+        func.coalesce(func.sum(DispatchOrder.fuel_amount), 0).label("total_fuel_amount"),
         func.coalesce(func.sum(DispatchOrder.fuel_cost), 0).label("total_fuel_cost"),
         func.literal(f"{year}-{month:02d}").label("month")
     ).outerjoin(
@@ -82,10 +83,11 @@ def get_driver_workload_stats(
     stats_list = []
     for row in results:
         total_mileage = int(row.total_mileage or 0)
+        total_fuel_amount = float(row.total_fuel_amount or 0)
         total_fuel_cost = float(row.total_fuel_cost or 0)
         avg_fuel_consumption = 0.0
         if total_mileage > 0:
-            avg_fuel_consumption = round(total_fuel_cost / total_mileage * 100, 2)
+            avg_fuel_consumption = round(total_fuel_amount / total_mileage * 100, 2)
 
         stats_list.append(DriverWorkloadStats(
             driver_id=row.driver_id,
@@ -93,6 +95,7 @@ def get_driver_workload_stats(
             driver_phone=row.driver_phone,
             completed_orders=row.completed_orders or 0,
             total_mileage=total_mileage,
+            total_fuel_amount=total_fuel_amount,
             total_fuel_cost=total_fuel_cost,
             avg_fuel_consumption=avg_fuel_consumption,
             safety_score=row.safety_score or 0,
@@ -115,7 +118,7 @@ def export_driver_workload(
     writer = csv.writer(output)
     writer.writerow([
         "司机ID", "司机姓名", "联系电话", "完成单数",
-        "总里程(公里)", "总油费(元)", "平均油耗(元/百公里)", "安全评分", "统计月份"
+        "总里程(公里)", "总加油量(升)", "总油费(元)", "平均油耗(升/百公里)", "安全评分", "统计月份"
     ])
 
     for s in stats:
@@ -125,6 +128,7 @@ def export_driver_workload(
             s.driver_phone or "-",
             s.completed_orders,
             s.total_mileage,
+            round(float(s.total_fuel_amount), 2),
             round(float(s.total_fuel_cost), 2),
             round(float(s.avg_fuel_consumption), 2),
             s.safety_score,

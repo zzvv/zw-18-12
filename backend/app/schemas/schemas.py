@@ -108,6 +108,7 @@ class DispatchOrderOut(BaseModel):
     actual_end: Optional[datetime] = None
     start_mileage: Optional[int] = None
     end_mileage: Optional[int] = None
+    fuel_amount: Decimal
     fuel_cost: Decimal
     toll_cost: Decimal
     parking_cost: Decimal
@@ -137,6 +138,7 @@ class DispatchStart(BaseModel):
 
 class DispatchComplete(BaseModel):
     end_mileage: int
+    fuel_amount: Decimal = Decimal("0")
     fuel_cost: Decimal = Decimal("0")
     toll_cost: Decimal = Decimal("0")
     parking_cost: Decimal = Decimal("0")
@@ -227,6 +229,7 @@ class DriverWorkloadStats(BaseModel):
     driver_phone: Optional[str] = None
     completed_orders: int
     total_mileage: int
+    total_fuel_amount: Decimal
     total_fuel_cost: Decimal
     avg_fuel_consumption: Decimal
     safety_score: int

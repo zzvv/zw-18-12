@@ -103,6 +103,7 @@ class DispatchOrder(Base):
     actual_end = Column(DateTime)
     start_mileage = Column(Integer)
     end_mileage = Column(Integer)
+    fuel_amount = Column(DECIMAL(8, 2), default=0)
     fuel_cost = Column(DECIMAL(10, 2), default=0)
     toll_cost = Column(DECIMAL(10, 2), default=0)
     parking_cost = Column(DECIMAL(10, 2), default=0)

@@ -88,9 +88,10 @@
     <el-dialog v-model="completeVisible" title="还车确认" width="480px">
       <el-form :model="completeForm" label-width="100px">
         <el-form-item label="结束里程"><el-input v-model="completeForm.end_mileage" type="number" /></el-form-item>
-        <el-form-item label="油费"><el-input v-model="completeForm.fuel_cost" type="number" /></el-form-item>
-        <el-form-item label="过路费"><el-input v-model="completeForm.toll_cost" type="number" /></el-form-item>
-        <el-form-item label="停车费"><el-input v-model="completeForm.parking_cost" type="number" /></el-form-item>
+        <el-form-item label="加油量(升)"><el-input v-model="completeForm.fuel_amount" type="number" step="0.01" /></el-form-item>
+        <el-form-item label="油费(元)"><el-input v-model="completeForm.fuel_cost" type="number" step="0.01" /></el-form-item>
+        <el-form-item label="过路费(元)"><el-input v-model="completeForm.toll_cost" type="number" step="0.01" /></el-form-item>
+        <el-form-item label="停车费(元)"><el-input v-model="completeForm.parking_cost" type="number" step="0.01" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="completeVisible = false">取消</el-button>
@@ -178,7 +179,7 @@ async function submitStart() {
 
 function openComplete(row) {
   currentCompleteId.value = row.id
-  completeForm.value = { end_mileage: '', fuel_cost: 0, toll_cost: 0, parking_cost: 0 }
+  completeForm.value = { end_mileage: '', fuel_amount: 0, fuel_cost: 0, toll_cost: 0, parking_cost: 0 }
   completeVisible.value = true
 }
 async function submitComplete() {

@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS dispatch_orders (
     actual_end DATETIME,
     start_mileage INT,
     end_mileage INT,
+    fuel_amount DECIMAL(8,2) DEFAULT 0,
     fuel_cost DECIMAL(10,2) DEFAULT 0,
     toll_cost DECIMAL(10,2) DEFAULT 0,
     parking_cost DECIMAL(10,2) DEFAULT 0,
@@ -117,11 +118,11 @@ INSERT INTO drivers (name, phone, license_no, license_type, issue_date, expiry_d
 ('刘师傅', '13900000003', '110101199212123456', 'C1', '2018-06-15', '2028-06-15', '2022-01-10', 100),
 ('陈师傅', '13900000004', '110101198808084321', 'B2', '2012-04-05', '2025-04-05', '2018-07-20', 92);
 
-INSERT INTO dispatch_orders (order_no, vehicle_id, driver_id, applicant_name, applicant_dept, destination, purpose, planned_start, planned_end, actual_start, actual_end, start_mileage, end_mileage, fuel_cost, toll_cost, status) VALUES
-('CC202406010001', 1, 1, '张三', '市场部', '首都机场', '客户接待', '2024-06-01 08:00:00', '2024-06-01 12:00:00', '2024-06-01 08:05:00', '2024-06-01 11:30:00', 45200, 45450, 180.00, 25.00, 'completed'),
-('CC202406010002', 2, 2, '李四', '销售部', '天津分公司', '商务洽谈', '2024-06-01 09:00:00', '2024-06-01 18:00:00', '2024-06-01 09:00:00', '2024-06-01 17:45:00', 68900, 69480, 280.00, 85.00, 'completed'),
-('CC202406020001', NULL, NULL, '王五', '行政部', '会展中心', '展会运输', '2024-06-02 07:00:00', '2024-06-02 19:00:00', NULL, NULL, NULL, NULL, 0, 0, 'pending'),
-('CC202406020002', 3, 3, '赵六', '人力资源部', '大学城', '校园招聘', '2024-06-02 13:00:00', '2024-06-02 17:00:00', '2024-06-02 13:10:00', NULL, 28500, NULL, 0, 0, 'in_progress');
+INSERT INTO dispatch_orders (order_no, vehicle_id, driver_id, applicant_name, applicant_dept, destination, purpose, planned_start, planned_end, actual_start, actual_end, start_mileage, end_mileage, fuel_amount, fuel_cost, toll_cost, parking_cost, status) VALUES
+('CC202406010001', 1, 1, '张三', '市场部', '首都机场', '客户接待', '2024-06-01 08:00:00', '2024-06-01 12:00:00', '2024-06-01 08:05:00', '2024-06-01 11:30:00', 45200, 45450, 21.50, 180.00, 25.00, 45.00, 'completed'),
+('CC202406010002', 2, 2, '李四', '销售部', '天津分公司', '商务洽谈', '2024-06-01 09:00:00', '2024-06-01 18:00:00', '2024-06-01 09:00:00', '2024-06-01 17:45:00', 68900, 69480, 45.60, 280.00, 85.00, 30.00, 'completed'),
+('CC202406020001', NULL, NULL, '王五', '行政部', '会展中心', '展会运输', '2024-06-02 07:00:00', '2024-06-02 19:00:00', NULL, NULL, NULL, NULL, 0, 0, 0, 0, 'pending'),
+('CC202406020002', 3, 3, '赵六', '人力资源部', '大学城', '校园招聘', '2024-06-02 13:00:00', '2024-06-02 17:00:00', '2024-06-02 13:10:00', NULL, 28500, NULL, 0, 0, 0, 0, 'in_progress');
 
 INSERT INTO maintenance_records (vehicle_id, maintenance_type, scheduled_date, actual_date, mileage, cost, content, provider, status) VALUES
 (1, 'maintenance', '2024-06-10', NULL, 46000, 1200.00, '常规保养：机油、机滤、空滤更换', '4S店', 'scheduled'),

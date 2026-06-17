@@ -54,27 +54,33 @@
         </div>
 
         <el-row :gutter="16" class="summary-row">
-          <el-col :span="6">
+          <el-col :span="4">
             <el-card shadow="hover" class="summary-card">
               <div class="summary-value">{{ summary.totalOrders }}</div>
               <div class="summary-label">总完成单数</div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="5">
             <el-card shadow="hover" class="summary-card">
               <div class="summary-value">{{ summary.totalMileage }} 公里</div>
               <div class="summary-label">总行驶里程</div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="5">
+            <el-card shadow="hover" class="summary-card">
+              <div class="summary-value">{{ summary.totalFuelAmount }} 升</div>
+              <div class="summary-label">总加油量</div>
+            </el-card>
+          </el-col>
+          <el-col :span="5">
             <el-card shadow="hover" class="summary-card">
               <div class="summary-value">¥ {{ summary.totalFuelCost }}</div>
               <div class="summary-label">总油费</div>
             </el-card>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="5">
             <el-card shadow="hover" class="summary-card">
-              <div class="summary-value">{{ summary.avgConsumption }} 元/百公里</div>
+              <div class="summary-value">{{ summary.avgConsumption }} 升/百公里</div>
               <div class="summary-label">平均油耗</div>
             </el-card>
           </el-col>
@@ -89,10 +95,13 @@
             </template>
           </el-table-column>
           <el-table-column prop="total_mileage" label="总里程(公里)" width="120" sortable />
+          <el-table-column prop="total_fuel_amount" label="总加油量(升)" width="120" sortable>
+            <template #default="{ row }">{{ Number(row.total_fuel_amount).toFixed(2) }}</template>
+          </el-table-column>
           <el-table-column prop="total_fuel_cost" label="总油费(元)" width="110" sortable>
             <template #default="{ row }">{{ Number(row.total_fuel_cost).toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="avg_fuel_consumption" label="平均油耗(元/百公里)" width="150" sortable>
+          <el-table-column prop="avg_fuel_consumption" label="平均油耗(升/百公里)" width="150" sortable>
             <template #default="{ row }">{{ Number(row.avg_fuel_consumption).toFixed(2) }}</template>
           </el-table-column>
           <el-table-column prop="safety_score" label="安全评分" width="100" sortable>
@@ -147,11 +156,13 @@ const summary = computed(() => {
   const stats = workloadStats.value || []
   const totalOrders = stats.reduce((sum, s) => sum + (s.completed_orders || 0), 0)
   const totalMileage = stats.reduce((sum, s) => sum + (s.total_mileage || 0), 0)
+  const totalFuelAmount = stats.reduce((sum, s) => sum + Number(s.total_fuel_amount || 0), 0)
   const totalFuelCost = stats.reduce((sum, s) => sum + Number(s.total_fuel_cost || 0), 0)
-  const avgConsumption = totalMileage > 0 ? (totalFuelCost / totalMileage * 100).toFixed(2) : '0.00'
+  const avgConsumption = totalMileage > 0 ? (totalFuelAmount / totalMileage * 100).toFixed(2) : '0.00'
   return {
     totalOrders,
     totalMileage,
+    totalFuelAmount: totalFuelAmount.toFixed(2),
     totalFuelCost: totalFuelCost.toFixed(2),
     avgConsumption
   }

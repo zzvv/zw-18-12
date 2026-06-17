@@ -61,6 +61,7 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
         Driver.name.label("driver_name"),
         func.count(DispatchOrder.id).label("completed_orders"),
         func.coalesce(func.sum(DispatchOrder.end_mileage - DispatchOrder.start_mileage), 0).label("total_mileage"),
+        func.coalesce(func.sum(DispatchOrder.fuel_amount), 0).label("total_fuel_amount"),
         func.coalesce(func.sum(DispatchOrder.fuel_cost), 0).label("total_fuel_cost")
     ).outerjoin(
         DispatchOrder,
@@ -79,10 +80,10 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
     top_drivers = []
     for row in driver_workload:
         total_mileage = int(row.total_mileage or 0)
-        total_fuel_cost = float(row.total_fuel_cost or 0)
+        total_fuel_amount = float(row.total_fuel_amount or 0)
         avg_fuel_consumption = 0.0
         if total_mileage > 0:
-            avg_fuel_consumption = round(total_fuel_cost / total_mileage * 100, 2)
+            avg_fuel_consumption = round(total_fuel_amount / total_mileage * 100, 2)
         top_drivers.append({
             "driver_id": row.driver_id,
             "driver_name": row.driver_name,

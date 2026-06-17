@@ -86,7 +86,7 @@
               </template>
             </el-table-column>
             <el-table-column prop="total_mileage" label="总里程(公里)" width="130" sortable />
-            <el-table-column prop="avg_fuel_consumption" label="平均油耗(元/百公里)" width="160" sortable>
+            <el-table-column prop="avg_fuel_consumption" label="平均油耗(升/百公里)" width="160" sortable>
               <template #default="{ row }">{{ Number(row.avg_fuel_consumption).toFixed(2) }}</template>
             </el-table-column>
           </el-table>
