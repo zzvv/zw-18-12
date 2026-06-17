@@ -220,3 +220,22 @@ class DashboardOut(BaseModel):
     expense_trend: List[ExpenseTrend]
     upcoming_maintenance: List[UpcomingMaintenance]
     recent_dispatches: List[DispatchOrderOut]
+
+class DriverWorkloadStats(BaseModel):
+    driver_id: int
+    driver_name: str
+    driver_phone: Optional[str] = None
+    completed_orders: int
+    total_mileage: int
+    total_fuel_cost: Decimal
+    avg_fuel_consumption: Decimal
+    safety_score: int
+    month: str
+
+    class Config:
+        from_attributes = True
+
+class DriverWorkloadQuery(BaseModel):
+    year: Optional[int] = None
+    month: Optional[int] = None
+    driver_id: Optional[int] = None

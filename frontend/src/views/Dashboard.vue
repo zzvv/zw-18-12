@@ -60,17 +60,53 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <el-row :gutter="16" class="mt-16">
+      <el-col :span="24">
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <span>本月司机工作量排行</span>
+              <el-button size="small" type="primary" text @click="$router.push('/drivers')">查看全部 &rarr;</el-button>
+            </div>
+          </template>
+          <el-table :data="topDrivers" size="small">
+            <el-table-column label="排名" width="80" type="index">
+              <template #default="{ index }">
+                <el-tag v-if="index === 0" type="danger" size="small">第 1 名</el-tag>
+                <el-tag v-else-if="index === 1" type="warning" size="small">第 2 名</el-tag>
+                <el-tag v-else-if="index === 2" type="success" size="small">第 3 名</el-tag>
+                <span v-else>第 {{ index + 1 }} 名</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="driver_name" label="司机姓名" width="120" />
+            <el-table-column prop="completed_orders" label="完成单数" width="120" sortable>
+              <template #default="{ row }">
+                <el-tag type="primary" size="small">{{ row.completed_orders }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="total_mileage" label="总里程(公里)" width="130" sortable />
+            <el-table-column prop="avg_fuel_consumption" label="平均油耗(元/百公里)" width="160" sortable>
+              <template #default="{ row }">{{ Number(row.avg_fuel_consumption).toFixed(2) }}</template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import { getDashboard } from '../api/dashboard.js'
 
+const router = useRouter()
 const statCards = ref([])
 const upcomingMaintenance = ref([])
 const recentDispatches = ref([])
+const topDrivers = ref([])
 const mileageChart = ref(null)
 const expenseChart = ref(null)
 
@@ -106,9 +142,12 @@ onMounted(async () => {
     { label: '待派车', value: s.pending_dispatches, color: '#909399' },
     { label: '今日完成', value: s.completed_dispatches_today, color: '#67c23a' },
     { label: '本月费用', value: '¥' + (s.total_expenses_this_month || 0).toFixed(2), color: '#f56c6c' },
+    { label: '本月完成', value: s.completed_dispatches_this_month, color: '#409eff' },
+    { label: '本月里程', value: s.total_mileage_this_month + ' 公里', color: '#67c23a' },
   ]
   upcomingMaintenance.value = data.upcoming_maintenance || []
   recentDispatches.value = data.recent_dispatches || []
+  topDrivers.value = data.top_drivers || []
 
   await nextTick()
 
@@ -135,4 +174,9 @@ onMounted(async () => {
 .stat-value { font-size: 24px; font-weight: 700; }
 .stat-label { font-size: 13px; color: #666; margin-top: 6px; }
 .mt-16 { margin-top: 16px; }
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 </style>

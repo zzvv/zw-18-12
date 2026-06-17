@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from sqlalchemy import func
+from sqlalchemy import func, extract
 from app.core.database import get_db
-from app.models.models import Vehicle, Driver, DispatchOrder, Expense, MaintenanceRecord
+from app.models.models import Vehicle, Driver, DispatchOrder, Expense, MaintenanceRecord, DispatchStatus
 from app.routers.auth import get_current_user
 
 router = APIRouter()
@@ -52,6 +52,58 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
 
     recent_dispatches = db.query(DispatchOrder).order_by(DispatchOrder.created_at.desc()).limit(5).all()
 
+    # Driver workload stats for this month
+    now = datetime.now()
+    year = now.year
+    month = now.month
+    driver_workload = db.query(
+        Driver.id.label("driver_id"),
+        Driver.name.label("driver_name"),
+        func.count(DispatchOrder.id).label("completed_orders"),
+        func.coalesce(func.sum(DispatchOrder.end_mileage - DispatchOrder.start_mileage), 0).label("total_mileage"),
+        func.coalesce(func.sum(DispatchOrder.fuel_cost), 0).label("total_fuel_cost")
+    ).outerjoin(
+        DispatchOrder,
+        (DispatchOrder.driver_id == Driver.id) &
+        (DispatchOrder.status == DispatchStatus.COMPLETED) &
+        (extract('year', DispatchOrder.actual_end) == year) &
+        (extract('month', DispatchOrder.actual_end) == month)
+    ).filter(
+        Driver.is_active == True
+    ).group_by(
+        Driver.id, Driver.name
+    ).order_by(
+        func.count(DispatchOrder.id).desc()
+    ).limit(5).all()
+
+    top_drivers = []
+    for row in driver_workload:
+        total_mileage = int(row.total_mileage or 0)
+        total_fuel_cost = float(row.total_fuel_cost or 0)
+        avg_fuel_consumption = 0.0
+        if total_mileage > 0:
+            avg_fuel_consumption = round(total_fuel_cost / total_mileage * 100, 2)
+        top_drivers.append({
+            "driver_id": row.driver_id,
+            "driver_name": row.driver_name,
+            "completed_orders": row.completed_orders or 0,
+            "total_mileage": total_mileage,
+            "avg_fuel_consumption": avg_fuel_consumption
+        })
+
+    # Summary stats
+    month_orders = db.query(func.count(DispatchOrder.id)).filter(
+        DispatchOrder.status == DispatchStatus.COMPLETED,
+        extract('year', DispatchOrder.actual_end) == year,
+        extract('month', DispatchOrder.actual_end) == month
+    ).scalar() or 0
+
+    month_mileage = db.query(func.coalesce(func.sum(DispatchOrder.end_mileage - DispatchOrder.start_mileage), 0)).filter(
+        DispatchOrder.status == DispatchStatus.COMPLETED,
+        extract('year', DispatchOrder.actual_end) == year,
+        extract('month', DispatchOrder.actual_end) == month
+    ).scalar() or 0
+
     return {
         "stats": {
             "total_vehicles": total_vehicles,
@@ -62,6 +114,8 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
             "pending_dispatches": pending,
             "completed_dispatches_today": completed_today,
             "total_expenses_this_month": float(expenses_month or 0),
+            "completed_dispatches_this_month": int(month_orders),
+            "total_mileage_this_month": int(month_mileage),
         },
         "mileage_trend": mileage_trend,
         "expense_trend": expense_trend,
@@ -70,4 +124,5 @@ def dashboard(db: Session = Depends(get_db), current_user=Depends(get_current_us
             for rec in upcoming if rec.scheduled_date
         ],
         "recent_dispatches": recent_dispatches,
+        "top_drivers": top_drivers,
     }

@@ -15,3 +15,14 @@ export function updateDriver(id, data) {
 export function deleteDriver(id) {
   return request.delete(`/drivers/${id}`)
 }
+
+export function getDriverWorkloadStats(params) {
+  return request.get('/drivers/workload/stats', { params })
+}
+
+export function exportDriverWorkload(params) {
+  return request.get('/drivers/workload/export', { 
+    params, 
+    responseType: 'blob' 
+  })
+}
