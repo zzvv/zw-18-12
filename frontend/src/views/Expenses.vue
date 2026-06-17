@@ -17,17 +17,17 @@
       </el-table-column>
       <el-table-column prop="expense_type" label="费用类型" width="100" />
       <el-table-column prop="amount" label="原价(元)" width="100">
-        <template #default="{ row }">¥{{ Number(row.amount).toFixed(2) }}</template>
+        <template #default="{ row }">¥{{ formatMoney(row.amount) }}</template>
       </el-table-column>
       <el-table-column prop="discount" label="折扣(元)" width="100">
         <template #default="{ row }">
-          <span v-if="row.discount > 0" style="color: #67c23a;">-¥{{ Number(row.discount).toFixed(2) }}</span>
+          <span v-if="row.discount > 0" style="color: #67c23a;">-¥{{ formatMoney(row.discount) }}</span>
           <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column prop="paid_amount" label="实付(元)" width="100">
         <template #default="{ row }">
-          <span style="font-weight: 700; color: #f56c6c;">¥{{ Number(row.paid_amount).toFixed(2) }}</span>
+          <span style="font-weight: 700; color: #f56c6c;">¥{{ formatMoney(row.paid_amount) }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="date" label="日期" width="110">
@@ -59,10 +59,10 @@
         </el-form-item>
         <el-form-item label="折扣(元)" prop="discount">
           <el-input-number v-model="form.discount" :min="0" :max="maxDiscount" :precision="2" :controls="false" style="width: 100%" @change="calcPaid" />
-          <div class="form-tip" v-if="form.amount > 0">折扣不能超过原价 ¥{{ form.amount }}</div>
+          <div class="form-tip" v-if="form.amount > 0">折扣不能超过原价 ¥{{ formatMoney(form.amount) }}</div>
         </el-form-item>
         <el-form-item label="实付(元)">
-          <div class="paid-amount-display">¥ {{ paidAmount.toFixed(2) }}</div>
+          <div class="paid-amount-display">¥ {{ formatMoney(paidAmount) }}</div>
           <div class="form-tip">实付 = 原价 - 折扣，由系统自动计算</div>
         </el-form-item>
         <el-form-item label="日期">
@@ -86,6 +86,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { listExpenses, createExpense } from '../api/expense.js'
 import { listVehicles } from '../api/vehicle.js'
+import { roundMoney, calcPaidAmount, formatMoney } from '../utils/money.js'
 
 const list = ref([])
 const vehicles = ref([])
@@ -110,13 +111,11 @@ const formRules = {
 }
 
 const maxDiscount = computed(() => {
-  return Number(form.value.amount) || 0
+  return roundMoney(form.value.amount)
 })
 
 const paidAmount = computed(() => {
-  const amount = Number(form.value.amount) || 0
-  const discount = Number(form.value.discount) || 0
-  return Math.max(0, amount - discount)
+  return calcPaidAmount(form.value.amount, form.value.discount)
 })
 
 const filteredList = computed(() => {
@@ -125,9 +124,14 @@ const filteredList = computed(() => {
 })
 
 function calcPaid() {
-  if (Number(form.value.discount) > maxDiscount.value) {
-    ElMessage.warning(`折扣不能超过原价 ¥${maxDiscount.value}`)
-    form.value.discount = maxDiscount.value
+  const discount = roundMoney(form.value.discount)
+  const amount = roundMoney(form.value.amount)
+  if (discount > amount) {
+    ElMessage.warning(`折扣不能超过原价 ¥${formatMoney(amount)}`)
+    form.value.discount = amount
+  } else if (discount !== Number(form.value.discount)) {
+    ElMessage.info(`折扣已按四舍五入调整为 ¥${formatMoney(discount)}`)
+    form.value.discount = discount
   }
 }
 
@@ -149,17 +153,24 @@ function openDialog() {
 async function submit() {
   if (!formRef.value) return
   await formRef.value.validate()
-  const amount = Number(form.value.amount)
-  const discount = Number(form.value.discount)
+  const amount = roundMoney(form.value.amount)
+  const discount = roundMoney(form.value.discount)
   if (discount > amount) {
-    ElMessage.error(`折扣金额(¥${discount})不能超过原价(¥${amount})`)
+    ElMessage.error(`折扣金额(¥${formatMoney(discount)})不能超过原价(¥${formatMoney(amount)})`)
     return
   }
+  if (amount <= 0) {
+    ElMessage.error('原价必须大于0')
+    return
+  }
+  const paid = calcPaidAmount(amount, discount)
   await createExpense({
     ...form.value,
-    amount: amount,
-    discount: discount
+    amount,
+    discount,
+    paid_amount: paid
   })
+  ElMessage.success(`费用已保存，实付 ¥${formatMoney(paid)}`)
   dialogVisible.value = false
   await load()
 }
