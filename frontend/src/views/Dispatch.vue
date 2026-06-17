@@ -74,9 +74,9 @@
     </el-dialog>
 
     <el-dialog v-model="startVisible" title="出车确认" width="400px">
-      <el-form :model="startForm" label-width="100px">
-        <el-form-item label="当前里程">
-          <el-input v-model="startForm.start_mileage" type="number" />
+      <el-form :model="startForm" label-width="100px" :rules="startRules" ref="startFormRef">
+        <el-form-item label="当前里程" prop="start_mileage">
+          <el-input-number v-model="startForm.start_mileage" :min="0" :max="9999999" :controls="false" style="width: 100%" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -85,13 +85,29 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="completeVisible" title="还车确认" width="480px">
-      <el-form :model="completeForm" label-width="100px">
-        <el-form-item label="结束里程"><el-input v-model="completeForm.end_mileage" type="number" /></el-form-item>
-        <el-form-item label="加油量(升)"><el-input v-model="completeForm.fuel_amount" type="number" step="0.01" /></el-form-item>
-        <el-form-item label="油费(元)"><el-input v-model="completeForm.fuel_cost" type="number" step="0.01" /></el-form-item>
-        <el-form-item label="过路费(元)"><el-input v-model="completeForm.toll_cost" type="number" step="0.01" /></el-form-item>
-        <el-form-item label="停车费(元)"><el-input v-model="completeForm.parking_cost" type="number" step="0.01" /></el-form-item>
+    <el-dialog v-model="completeVisible" title="还车确认" width="520px">
+      <el-form :model="completeForm" label-width="110px" :rules="completeRules" ref="completeFormRef">
+        <el-form-item label="结束里程" prop="end_mileage">
+          <el-input-number v-model="completeForm.end_mileage" :min="0" :max="9999999" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="加油量(升)" prop="fuel_amount">
+          <el-input-number v-model="completeForm.fuel_amount" :min="0" :max="9999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="油费(元)" prop="fuel_cost">
+          <el-input-number v-model="completeForm.fuel_cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="过路费(元)" prop="toll_cost">
+          <el-input-number v-model="completeForm.toll_cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="停车费(元)" prop="parking_cost">
+          <el-input-number v-model="completeForm.parking_cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="费用合计">
+          <div class="total-cost-display">¥ {{ totalCost.toFixed(2) }}</div>
+        </el-form-item>
+        <el-form-item v-if="completeForm.fuel_amount > 0 && tripMileage > 0" label="百公里油耗">
+          <div class="total-cost-display">{{ (Number(completeForm.fuel_amount) / tripMileage * 100).toFixed(2) }} 升/百公里</div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="completeVisible = false">取消</el-button>
@@ -103,6 +119,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { listDispatch, createDispatch, assignDispatch, startDispatch, completeDispatch } from '../api/dispatch.js'
 import { listVehicles } from '../api/vehicle.js'
 import { listDrivers } from '../api/driver.js'
@@ -120,14 +137,53 @@ const currentAssignId = ref(null)
 const startVisible = ref(false)
 const startForm = ref({})
 const currentStartId = ref(null)
+const startFormRef = ref(null)
 const completeVisible = ref(false)
 const completeForm = ref({})
 const currentCompleteId = ref(null)
+const completeFormRef = ref(null)
+const currentStartMileage = ref(0)
 
 const filteredList = computed(() => {
   if (!filterStatus.value) return list.value
   return list.value.filter(d => d.status === filterStatus.value)
 })
+
+const totalCost = computed(() => {
+  const f = completeForm.value
+  return (Number(f.fuel_cost) || 0) + (Number(f.toll_cost) || 0) + (Number(f.parking_cost) || 0)
+})
+
+const tripMileage = computed(() => {
+  const end = Number(completeForm.value.end_mileage) || 0
+  return end > currentStartMileage.value ? end - currentStartMileage.value : 0
+})
+
+const startRules = {
+  start_mileage: [
+    { required: true, message: '请输入里程', trigger: 'blur' },
+    { type: 'number', min: 0, max: 9999999, message: '里程范围0~9999999', trigger: 'blur' }
+  ]
+}
+
+const completeRules = {
+  end_mileage: [
+    { required: true, message: '请输入结束里程', trigger: 'blur' },
+    { type: 'number', min: 0, max: 9999999, message: '里程范围0~9999999', trigger: 'blur' }
+  ],
+  fuel_amount: [
+    { type: 'number', min: 0, max: 9999.99, message: '加油量范围0~9999.99', trigger: 'blur' }
+  ],
+  fuel_cost: [
+    { type: 'number', min: 0, max: 9999999.99, message: '油费范围0~9999999.99', trigger: 'blur' }
+  ],
+  toll_cost: [
+    { type: 'number', min: 0, max: 9999999.99, message: '过路费范围0~9999999.99', trigger: 'blur' }
+  ],
+  parking_cost: [
+    { type: 'number', min: 0, max: 9999999.99, message: '停车费范围0~9999999.99', trigger: 'blur' }
+  ]
+}
 
 function statusText(s) {
   const map = { pending: '待派车', assigned: '已派车', in_progress: '进行中', completed: '已完成' }
@@ -172,6 +228,8 @@ function openStart(row) {
   startVisible.value = true
 }
 async function submitStart() {
+  if (!startFormRef.value) return
+  await startFormRef.value.validate()
   await startDispatch(currentStartId.value, startForm.value)
   startVisible.value = false
   await load()
@@ -179,11 +237,25 @@ async function submitStart() {
 
 function openComplete(row) {
   currentCompleteId.value = row.id
-  completeForm.value = { end_mileage: '', fuel_amount: 0, fuel_cost: 0, toll_cost: 0, parking_cost: 0 }
+  currentStartMileage.value = row.start_mileage || 0
+  completeForm.value = { end_mileage: null, fuel_amount: 0, fuel_cost: 0, toll_cost: 0, parking_cost: 0 }
   completeVisible.value = true
 }
 async function submitComplete() {
-  await completeDispatch(currentCompleteId.value, completeForm.value)
+  if (!completeFormRef.value) return
+  await completeFormRef.value.validate()
+  const f = completeForm.value
+  if (currentStartMileage.value > 0 && Number(f.end_mileage) < currentStartMileage.value) {
+    ElMessage.error(`结束里程(${f.end_mileage})不能小于起始里程(${currentStartMileage.value})`)
+    return
+  }
+  await completeDispatch(currentCompleteId.value, {
+    end_mileage: Number(f.end_mileage),
+    fuel_amount: Number(f.fuel_amount) || 0,
+    fuel_cost: Number(f.fuel_cost) || 0,
+    toll_cost: Number(f.toll_cost) || 0,
+    parking_cost: Number(f.parking_cost) || 0
+  })
   completeVisible.value = false
   await load()
 }
@@ -193,4 +265,10 @@ onMounted(load)
 
 <style scoped>
 .toolbar { margin-bottom: 12px; }
+.total-cost-display {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f56c6c;
+  line-height: 32px;
+}
 </style>

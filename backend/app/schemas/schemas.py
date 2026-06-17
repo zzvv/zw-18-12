@@ -1,7 +1,13 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import Optional, List
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+
+MONEY_MIN = Decimal("0")
+MONEY_MAX = Decimal("9999999.99")
+FUEL_AMOUNT_MAX = Decimal("9999.99")
+MILEAGE_MIN = 0
+MILEAGE_MAX = 9999999
 
 class Token(BaseModel):
     access_token: str
@@ -136,12 +142,50 @@ class DispatchAssign(BaseModel):
 class DispatchStart(BaseModel):
     start_mileage: int
 
+    @field_validator("start_mileage")
+    @classmethod
+    def validate_start_mileage(cls, v):
+        if v < MILEAGE_MIN:
+            raise ValueError(f"起始里程不能小于{MILEAGE_MIN}")
+        if v > MILEAGE_MAX:
+            raise ValueError(f"起始里程不能大于{MILEAGE_MAX}")
+        return v
+
 class DispatchComplete(BaseModel):
     end_mileage: int
     fuel_amount: Decimal = Decimal("0")
     fuel_cost: Decimal = Decimal("0")
     toll_cost: Decimal = Decimal("0")
     parking_cost: Decimal = Decimal("0")
+
+    @field_validator("end_mileage")
+    @classmethod
+    def validate_end_mileage(cls, v):
+        if v < MILEAGE_MIN:
+            raise ValueError(f"结束里程不能小于{MILEAGE_MIN}")
+        if v > MILEAGE_MAX:
+            raise ValueError(f"结束里程不能大于{MILEAGE_MAX}")
+        return v
+
+    @field_validator("fuel_amount")
+    @classmethod
+    def validate_fuel_amount(cls, v):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v < MONEY_MIN:
+            raise ValueError("加油量不能为负数")
+        if v > FUEL_AMOUNT_MAX:
+            raise ValueError(f"加油量不能超过{FUEL_AMOUNT_MAX}升")
+        return v
+
+    @field_validator("fuel_cost", "toll_cost", "parking_cost")
+    @classmethod
+    def validate_cost_fields(cls, v):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v < MONEY_MIN:
+            raise ValueError("费用金额不能为负数")
+        if v > MONEY_MAX:
+            raise ValueError(f"费用金额不能超过{MONEY_MAX}")
+        return v
 
 class MaintenanceRecordOut(BaseModel):
     id: int
@@ -170,6 +214,26 @@ class MaintenanceRecordCreate(BaseModel):
     content: Optional[str] = None
     provider: Optional[str] = None
 
+    @field_validator("cost")
+    @classmethod
+    def validate_cost(cls, v):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v < MONEY_MIN:
+            raise ValueError("维保费用不能为负数")
+        if v > MONEY_MAX:
+            raise ValueError(f"维保费用不能超过{MONEY_MAX}")
+        return v
+
+    @field_validator("mileage")
+    @classmethod
+    def validate_mileage(cls, v):
+        if v is not None:
+            if v < MILEAGE_MIN:
+                raise ValueError(f"里程不能小于{MILEAGE_MIN}")
+            if v > MILEAGE_MAX:
+                raise ValueError(f"里程不能大于{MILEAGE_MAX}")
+        return v
+
 class ExpenseOut(BaseModel):
     id: int
     vehicle_id: int
@@ -191,6 +255,26 @@ class ExpenseCreate(BaseModel):
     date: Optional[datetime] = None
     mileage: Optional[int] = None
     remark: Optional[str] = None
+
+    @field_validator("amount")
+    @classmethod
+    def validate_amount(cls, v):
+        v = v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if v <= MONEY_MIN:
+            raise ValueError("费用金额必须大于0")
+        if v > MONEY_MAX:
+            raise ValueError(f"费用金额不能超过{MONEY_MAX}")
+        return v
+
+    @field_validator("mileage")
+    @classmethod
+    def validate_mileage(cls, v):
+        if v is not None:
+            if v < MILEAGE_MIN:
+                raise ValueError(f"里程不能小于{MILEAGE_MIN}")
+            if v > MILEAGE_MAX:
+                raise ValueError(f"里程不能大于{MILEAGE_MAX}")
+        return v
 
 class DashboardStats(BaseModel):
     total_vehicles: int

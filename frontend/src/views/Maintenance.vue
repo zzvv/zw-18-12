@@ -36,18 +36,24 @@
     </el-table>
 
     <el-dialog v-model="dialogVisible" title="新增维保记录" width="520px">
-      <el-form :model="form" label-width="100px">
-        <el-form-item label="车辆">
+      <el-form :model="form" label-width="100px" :rules="formRules" ref="formRef">
+        <el-form-item label="车辆" prop="vehicle_id">
           <el-select v-model="form.vehicle_id" style="width: 100%">
             <el-option v-for="v in vehicles" :key="v.id" :label="v.plate_no" :value="v.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="维保类型"><el-input v-model="form.maintenance_type" /></el-form-item>
+        <el-form-item label="维保类型" prop="maintenance_type">
+          <el-input v-model="form.maintenance_type" />
+        </el-form-item>
         <el-form-item label="计划日期">
           <el-date-picker v-model="form.scheduled_date" type="date" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="里程"><el-input v-model="form.mileage" type="number" /></el-form-item>
-        <el-form-item label="预估费用"><el-input v-model="form.cost" type="number" /></el-form-item>
+        <el-form-item label="里程" prop="mileage">
+          <el-input-number v-model="form.mileage" :min="0" :max="9999999" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="预估费用" prop="cost">
+          <el-input-number v-model="form.cost" :min="0" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
         <el-form-item label="服务商"><el-input v-model="form.provider" /></el-form-item>
         <el-form-item label="内容"><el-input v-model="form.content" type="textarea" :rows="2" /></el-form-item>
       </el-form>
@@ -72,6 +78,18 @@ const vehicles = ref([])
 const filterStatus = ref('')
 const dialogVisible = ref(false)
 const form = ref({})
+const formRef = ref(null)
+
+const formRules = {
+  vehicle_id: [{ required: true, message: '请选择车辆', trigger: 'change' }],
+  maintenance_type: [{ required: true, message: '请输入维保类型', trigger: 'blur' }],
+  cost: [
+    { type: 'number', min: 0, max: 9999999.99, message: '费用范围0~9999999.99', trigger: 'blur' }
+  ],
+  mileage: [
+    { type: 'number', min: 0, max: 9999999, message: '里程范围0~9999999', trigger: 'blur' }
+  ]
+}
 
 const filteredList = computed(() => {
   if (!filterStatus.value) return list.value
@@ -94,6 +112,8 @@ function openDialog() {
 }
 
 async function submit() {
+  if (!formRef.value) return
+  await formRef.value.validate()
   await createMaintenance(form.value)
   dialogVisible.value = false
   await load()

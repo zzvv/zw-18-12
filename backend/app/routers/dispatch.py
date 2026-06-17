@@ -53,6 +53,8 @@ def complete_dispatch(oid: int, data: DispatchComplete, db: Session = Depends(ge
     order = db.query(DispatchOrder).filter(DispatchOrder.id == oid).first()
     if not order: raise HTTPException(status_code=404, detail="调度单不存在")
     if order.status != "in_progress": raise HTTPException(status_code=400, detail="未出车")
+    if order.start_mileage is not None and data.end_mileage < order.start_mileage:
+        raise HTTPException(status_code=400, detail=f"结束里程({data.end_mileage})不能小于起始里程({order.start_mileage})")
     order.status = "completed"
     order.actual_end = datetime.now()
     order.end_mileage = data.end_mileage

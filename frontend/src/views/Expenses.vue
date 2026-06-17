@@ -27,13 +27,13 @@
     </el-table>
 
     <el-dialog v-model="dialogVisible" title="新增费用" width="480px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="车辆">
+      <el-form :model="form" label-width="80px" :rules="formRules" ref="formRef">
+        <el-form-item label="车辆" prop="vehicle_id">
           <el-select v-model="form.vehicle_id" style="width: 100%">
             <el-option v-for="v in vehicles" :key="v.id" :label="v.plate_no" :value="v.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="费用类型">
+        <el-form-item label="费用类型" prop="expense_type">
           <el-select v-model="form.expense_type" style="width: 100%">
             <el-option label="加油" value="加油" />
             <el-option label="维修" value="维修" />
@@ -43,11 +43,15 @@
             <el-option label="其他" value="其他" />
           </el-select>
         </el-form-item>
-        <el-form-item label="金额"><el-input v-model="form.amount" type="number" /></el-form-item>
+        <el-form-item label="金额" prop="amount">
+          <el-input-number v-model="form.amount" :min="0.01" :max="9999999.99" :precision="2" :controls="false" style="width: 100%" />
+        </el-form-item>
         <el-form-item label="日期">
           <el-date-picker v-model="form.date" type="date" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="里程"><el-input v-model="form.mileage" type="number" /></el-form-item>
+        <el-form-item label="里程" prop="mileage">
+          <el-input-number v-model="form.mileage" :min="0" :max="9999999" :controls="false" style="width: 100%" />
+        </el-form-item>
         <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
       <template #footer>
@@ -68,6 +72,19 @@ const vehicles = ref([])
 const filterType = ref('')
 const dialogVisible = ref(false)
 const form = ref({})
+const formRef = ref(null)
+
+const formRules = {
+  vehicle_id: [{ required: true, message: '请选择车辆', trigger: 'change' }],
+  expense_type: [{ required: true, message: '请选择费用类型', trigger: 'change' }],
+  amount: [
+    { required: true, message: '请输入金额', trigger: 'blur' },
+    { type: 'number', min: 0.01, max: 9999999.99, message: '金额范围0.01~9999999.99', trigger: 'blur' }
+  ],
+  mileage: [
+    { type: 'number', min: 0, max: 9999999, message: '里程范围0~9999999', trigger: 'blur' }
+  ]
+}
 
 const filteredList = computed(() => {
   if (!filterType.value) return list.value
@@ -90,6 +107,8 @@ function openDialog() {
 }
 
 async function submit() {
+  if (!formRef.value) return
+  await formRef.value.validate()
   await createExpense(form.value)
   dialogVisible.value = false
   await load()
